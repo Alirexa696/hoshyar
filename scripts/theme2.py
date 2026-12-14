@@ -94,7 +94,7 @@ def swap_icon(fn, gname, color, scale=1.0):
         for r in rows[1:]:
             if r - prev > 2: blocks.append((start, prev)); start = r
             prev = r
-        blocks.append((start, prev)); y0, y1 = blocks[0]
+        blocks.append((start, prev)); y0 = blocks[0][0]; y1 = blocks[-2][1] if len(blocks) > 1 else blocks[0][1]
         ys, xs = np.where(al[y0:y1 + 1] > 40); ys = ys + y0
     x0, x1, y0, y1 = xs.min(), xs.max(), ys.min(), ys.max()
     arr = np.asarray(im).copy(); arr[max(0, y0 - 1):y1 + 2, max(0, x0 - 1):x1 + 2, 3] = 0
@@ -120,8 +120,8 @@ NAV = {'homehkh': 'house', 'relhkh': 'toggle-right', 'sethkh': 'settings'}
 for base, g in NAV.items():
     for st in (1, 2):
         im = Image.new('RGBA', (44, 44), (0, 0, 0, 0))
-        if st == 2: ImageDraw.Draw(im).ellipse((2, 2, 42, 42), fill=(255, 255, 255, 56))
-        put(im, glyph(g, 28, (255, 255, 255), 1.0 if st == 2 else 0.85), 22, 22)
+        if st == 2: ImageDraw.Draw(im).ellipse((0, 0, 43, 43), fill=(255, 255, 255, 56))
+        put(im, glyph(g, 40, (255, 255, 255), 1.0 if st == 2 else 0.92), 22, 22)
         save(im, f'{base}{st}.png')
 
 # ---------------------------------------------------------------- pill buttons
@@ -229,7 +229,7 @@ for i, y in enumerate(cy):
 for cx, g in ((97, 'toggle-right'), (250, 'house'), (407, 'settings')):
     for yy in range(910, 968):
         row = a[yy, 30, :3]; d.line((cx - 34, yy, cx + 34, yy), fill=tuple(int(v) for v in row) + (255,))
-    put(im, glyph(g, 40, (255, 255, 255)), cx, 938)
+    put(im, glyph(g, 60, (255, 255, 255)), cx, 938)
 im.save(p)
 
 # ---------------------------------------------------------------- login header + remove baked contact row
@@ -259,9 +259,9 @@ save(ab, 'aboutviragost.png')
 # ---------------------------------------------------------------- splash animation (load1 (1..78).png, 500x283)
 W, H = 500, 283
 fin = Image.new('RGBA', (W, H), (255, 255, 255, 255)); fd = ImageDraw.Draw(fin)
-put(fin, logo(LOGO_G, 124), 250, 70)
-T(fd, (250, 160), 'ویراگستر', F(BOLD, 40), GREEN); T(fd, (250, 208), 'هوشیار', F(MED, 32), (38, 50, 44))
-spaced(fd, 250, 250, 'HOSHYAR', F(LAT, 13), (110, 125, 116), 7)
+spaced(fd, 250, 28, 'VIRAGOSTAR', F(LAT, 26), (0, 0, 0, 255), 4)
+put(fin, logo(LOGO_G, 150), 250, 128)
+T(fd, (250, 244), 'Version ' + os.environ.get('VERSION_NAME', '1.0.0'), F(LAT, 15), (70, 70, 70))
 fa = np.asarray(fin).astype(int); fg = np.where((np.abs(fa[..., :3] - 255).sum(2) > 60))
 rng = np.random.default_rng(7); n = 3200
 idx = rng.choice(len(fg[0]), size=min(n, len(fg[0])), replace=False); ty, tx = fg[0][idx].astype(float), fg[1][idx].astype(float)

@@ -50,8 +50,8 @@ def patch_bal(n,d):
         assert len(old)==len(new),(old,new)
         d2,c=re.subn(re.escape(old),lambda m:new,d,flags=re.I); assert c>=minc,(n,old,c); d=d2
     if n=='assets/abo.bal':
-        sub('شرکت آرکا الکترونیک'.encode(),pad('شرکت ویراگستر',36))
-        sub(b'09014501988',pad('نسخه '+VNAME,11) if False else pad('v'+VNAME,11))
+        sub('شرکت آرکا الکترونیک'.encode(),pad('نسخه '+VNAME,36))
+        sub(b'09014501988',b' '*11)
         sub(b'asliset1 back.png',b'aboutviragost.png',2)
     elif n=='assets/loginlayout.bal':
         sub('راه های ارتباطی'.encode(),b' '*len('راه های ارتباطی'.encode()))
