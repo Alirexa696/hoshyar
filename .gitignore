@@ -1,0 +1,6 @@
+work/
+out/
+*.keystore
+*.jks
+*.idsig
+SECRETS*
