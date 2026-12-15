@@ -42,7 +42,7 @@ def patch_label(m):
     body=pool+rest
     return struct.pack('<HHI',3,8,8+len(body))+body
 import re, hashlib, zlib
-SPLASH_MS = int(os.environ.get('SPLASH_MS', '2600'))
+SPLASH_MS = int(os.environ.get('SPLASH_MS', '2500'))
 def patch_splash_dex(d):
     # Changes in main._activity_create: splash display time (1500 ms -> SPLASH_MS) and splash view bounds.
     off = 1462340; old = bytes([0x16, 0x04, 0xDC, 0x05]); assert d[off:off+4] == old, 'dex layout differs'
@@ -55,13 +55,18 @@ def patch_splash_dex(d):
     # Splash frame count 78 -> 44: far fewer bitmaps to decode before the animation starts. const/16 v1, <count>
     o = d.find(bytes.fromhex('13014e00'), off, off + 2000); assert o == 1463324, 'dex layout differs'
     d[o+2:o+4] = (44).to_bytes(2, 'little')
-    # Splash played twice: Activity_Resume runs again after the one-shot animation has finished and Start restarts it.
-    # Now Start is only called while the splash overlay layout (ImageView1wew) is not loaded yet, i.e. the first time.
-    r = 1463896
-    assert d[r+4:r+8] == bytes.fromhex('54007561') and d[r+8:r+12] == bytes.fromhex('6e10205a') and d[r+18:r+22] == bytes.fromhex('33102000'), 'dex layout differs'
-    d[r+6:r+8] = bytes.fromhex('9461')      # iget-object ... _animatedandroid -> _imageview1wew
-    d[r+10:r+12] = bytes.fromhex('9513')    # AnimationDrawable.IsInitialized -> ImageViewWrapper.IsInitialized
-    d[r+18:r+20] = bytes.fromhex('3210')    # if-ne -> if-eq (skip Start when already initialized)
+    # Activity_Resume rewritten: start the animation and re-arm the splash timer at that moment, so the splash ends
+    # SPLASH_MS after the animation started (animation ~1.5 s + about 1 s pause), however long loading took.
+    # (the old body only started the animation and loaded the now transparent halo overlay layout "wwwe")
+    r = 1463896; n = 58 * 2
+    assert d[r:r+8] == bytes.fromhex('6200db6154007561') and d[r+n-2:r+n] == bytes.fromhex('1102'), 'dex layout differs'
+    code = bytes.fromhex(
+        '6200db61' '54007561' '6e10225a0000'    # mostCurrent.AnimatedAndroid.Start
+        '6200c861'                              # sget-object v0, tims
+        '1201' '6e207a151000'                   # tims.Enabled = False
+        '1211' '6e207a151000'                   # tims.Enabled = True  (countdown starts now)
+        '1a020000' '1102')                      # return ""
+    d[r:r+n] = code + bytes(n - len(code))      # rest: nop
     # Splash replayed: the animation was created with OneShot=False, so it looped. Pass v6 (holds true) to setOneShot instead of v3 (false).
     # v6 was also used for the two MediaPlayer strings in that spot; those move to v7 (free at that point).
     c = 1463574

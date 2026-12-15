@@ -269,8 +269,9 @@ cols = fa[fg[0][idx], fg[1][idx], :3]
 ang = rng.uniform(0, 2 * np.pi, len(idx)); rad = rng.uniform(40, 400, len(idx))
 sx = W / 2 + np.cos(ang) * rad * 0.65; sy = H / 2 + np.sin(ang) * rad * 1.15
 ease = lambda t: t * t * (3 - 2 * t)
-# 44 frames (pack.py patches the app's loop to match); the last one stays on screen
-for k in range(44):
+# 44 frames (pack.py patches the app's loop to match); the last one stays on screen.
+# Frame 1 is a copy of the final logo: if Android ever resets the finished animation to its first frame, the logo stays.
+for k in range(43):
     t = min(1.0, k / 40.0); e = ease(t)
     swirl = (1 - e) * 0.9
     ca, sa = math.cos(swirl), math.sin(swirl)
@@ -284,7 +285,8 @@ for k in range(44):
     fr = fr.resize((W, H), Image.LANCZOS)
     mix = float(np.clip((k - 30) / 12.0, 0, 1)); fr = Image.blend(fr, fin, mix) if mix > 0 else fr
     if k < 36: fr = fr.resize((W * 3 // 4, H * 3 // 4), Image.LANCZOS)   # moving dots: smaller = faster to load
-    fr.save(f'{OUT}/load1 ({k + 1}).png')
+    if k == 42: fr.save(f'{OUT}/load1 (1).png')
+    fr.save(f'{OUT}/load1 ({k + 2}).png')
 # clear replacement for the splash halo overlay (see patch_bal in pack.py)
 save(Image.new('RGBA', (9, 16), (0, 0, 0, 0)), 'yu0.png')
 print('theme2 done')
