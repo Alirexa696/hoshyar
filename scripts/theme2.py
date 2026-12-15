@@ -256,18 +256,18 @@ save(ab, 'aboutviragost.png')
 # ---------------------------------------------------------------- launcher icon (white logo on green)
 # already produced by theme.py; keep.
 
-# ---------------------------------------------------------------- splash animation (load1 (1..78).png, 500x283)
-W, H = 500, 283
+# ---------------------------------------------------------------- splash animation (load1 (1..78).png, portrait 360x760, stretched to the full screen)
+W, H = 360, 760
 fin = Image.new('RGBA', (W, H), (255, 255, 255, 255)); fd = ImageDraw.Draw(fin)
-spaced(fd, 250, 28, 'VIRAGOSTAR', F(LAT, 26), (0, 0, 0, 255), 4)
-put(fin, logo(LOGO_G, 150), 250, 128)
-T(fd, (250, 244), 'Version ' + os.environ.get('VERSION_NAME', '1.0.0'), F(LAT, 15), (70, 70, 70))
+spaced(fd, W / 2, 190, 'VIRAGOSTAR', F(LAT, 30), (0, 0, 0, 255), 5)
+put(fin, logo(LOGO_G, 250), W / 2, 372)
+T(fd, (W / 2, 660), 'Version ' + os.environ.get('VERSION_NAME', '1.0.0'), F(LAT, 18), (70, 70, 70))
 fa = np.asarray(fin).astype(int); fg = np.where((np.abs(fa[..., :3] - 255).sum(2) > 60))
 rng = np.random.default_rng(7); n = 3200
 idx = rng.choice(len(fg[0]), size=min(n, len(fg[0])), replace=False); ty, tx = fg[0][idx].astype(float), fg[1][idx].astype(float)
 cols = fa[fg[0][idx], fg[1][idx], :3]
-ang = rng.uniform(0, 2 * np.pi, len(idx)); rad = rng.uniform(40, 330, len(idx))
-sx = W / 2 + np.cos(ang) * rad * 1.15; sy = H / 2 + np.sin(ang) * rad * 0.75
+ang = rng.uniform(0, 2 * np.pi, len(idx)); rad = rng.uniform(40, 400, len(idx))
+sx = W / 2 + np.cos(ang) * rad * 0.65; sy = H / 2 + np.sin(ang) * rad * 1.15
 ease = lambda t: t * t * (3 - 2 * t)
 for k in range(78):
     t = min(1.0, k / 40.0); e = ease(t)

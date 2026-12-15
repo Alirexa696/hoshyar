@@ -3,6 +3,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: build-${{ github.ref }}
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -16,9 +20,11 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libraqm0 libfribidi0
       - name: Install Python deps
         run: pip install pillow numpy
+      - name: Set version
+        run: |
+          echo "VERSION_CODE=${{ github.run_number }}" >> "$GITHUB_ENV"
+          echo "VERSION_NAME=$(VERSION_CODE=${{ github.run_number }} bash scripts/version.sh)" >> "$GITHUB_ENV"
       - name: Build unsigned APK
-        env:
-          VERSION_CODE: ${{ github.run_number }}
         run: bash build.sh
       - name: Sign APK (key lives only in GitHub Secrets)
         env:
@@ -35,8 +41,17 @@ jobs:
             --ksPass "$KEYSTORE_PASSWORD" --ksKeyPass "$KEY_PASSWORD" \
             --out out --allowResign
           rm -f "$RUNNER_TEMP/release.keystore"
-          mv out/*-aligned-signed.apk "out/Hoshyar-$(tr -d '[:space:]' < VERSION).apk"
+          mv out/*-aligned-signed.apk "out/Hoshyar-$VERSION_NAME.apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: Hoshyar-apk
+          name: Hoshyar-${{ env.VERSION_NAME }}
           path: out/*.apk
+      - name: Bump VERSION for the next build
+        run: |
+          v="$(tr -d '[:space:]' < VERSION)"
+          [[ "$v" =~ ^([0-9]+\.[0-9]+)\.([0-9]+)$ ]] || exit 0
+          echo "${BASH_REMATCH[1]}.$((10#${BASH_REMATCH[2]} + 1))" > VERSION
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Next version $(cat VERSION)" VERSION
+          git pull --rebase && git push

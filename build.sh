@@ -3,8 +3,8 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 export WORK="$ROOT/work"
-export VERSION_NAME="${VERSION_NAME:-$(tr -d '[:space:]' < "$ROOT/VERSION")}"
 export VERSION_CODE="${VERSION_CODE:-1}"
+export VERSION_NAME="${VERSION_NAME:-$(bash "$ROOT/scripts/version.sh")}"
 rm -rf "$WORK"; mkdir -p "$WORK/apk2" "$WORK/ex" "$WORK/build"
 cp "$ROOT/input/original.apk" "$WORK/apk2/app.apk"
 unzip -q -o "$WORK/apk2/app.apk" 'assets/*' 'res/drawable/icon.png' -d "$WORK/ex"

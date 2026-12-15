@@ -41,7 +41,20 @@ def patch_label(m):
     rest=patch_vcode(m[p+size:],[x[2:-2].decode('utf-16le') for x in strs])
     body=pool+rest
     return struct.pack('<HHI',3,8,8+len(body))+body
-import re
+import re, hashlib, zlib
+SPLASH_MS = int(os.environ.get('SPLASH_MS', '3200'))
+def patch_splash_dex(d):
+    # Changes in main._activity_create: splash display time (1500 ms -> SPLASH_MS) and splash view bounds.
+    off = 1462340; old = bytes([0x16, 0x04, 0xDC, 0x05]); assert d[off:off+4] == old, 'dex layout differs'
+    assert 0 < SPLASH_MS < 32768
+    d = bytearray(d); d[off:off+4] = bytes([0x16, 0x04]) + SPLASH_MS.to_bytes(2, 'little')
+    # Splash view: full screen instead of a band (top 25%y -> 0, height 30%y -> 100%y). const/high16 v1, <float>
+    for o, before, after in ((1463740, '1501c841', '15010000'), (1463780, '1501f041', '1501c842')):
+        assert d[o:o+4] == bytes.fromhex(before), 'dex layout differs'
+        d[o:o+4] = bytes.fromhex(after)
+    d[12:32] = hashlib.sha1(bytes(d[32:])).digest()
+    d[8:12] = (zlib.adler32(bytes(d[12:])) & 0xffffffff).to_bytes(4, 'little')
+    return bytes(d)
 def pad(txt,n):
     b=txt.encode(); assert len(b)<=n,(txt,len(b),n); return b+b' '*(n-len(b))
 def patch_bal(n,d):
@@ -63,6 +76,7 @@ for zi in zin.infolist():
     n=zi.filename
     if n.startswith('META-INF/'): stats['skipped_sig']+=1; continue
     data=zin.read(n); comp=zi.compress_type
+    if n=='classes6.dex': data=patch_splash_dex(data); stats['dex']=1
     if n in ('assets/abo.bal','assets/loginlayout.bal'): data=patch_bal(n,data); stats['bal']=stats.get('bal',0)+1
     if n=='AndroidManifest.xml': data=patch_label(data); stats['manifest']+=1
     elif n=='res/drawable/icon.png': data=open(B+'/build/res_drawable/icon.png','rb').read(); stats['icon']+=1
