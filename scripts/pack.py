@@ -42,7 +42,7 @@ def patch_label(m):
     body=pool+rest
     return struct.pack('<HHI',3,8,8+len(body))+body
 import re, hashlib, zlib
-SPLASH_MS = int(os.environ.get('SPLASH_MS', '3200'))
+SPLASH_MS = int(os.environ.get('SPLASH_MS', '2600'))
 def patch_splash_dex(d):
     # Changes in main._activity_create: splash display time (1500 ms -> SPLASH_MS) and splash view bounds.
     off = 1462340; old = bytes([0x16, 0x04, 0xDC, 0x05]); assert d[off:off+4] == old, 'dex layout differs'
@@ -62,6 +62,14 @@ def patch_splash_dex(d):
     d[r+6:r+8] = bytes.fromhex('9461')      # iget-object ... _animatedandroid -> _imageview1wew
     d[r+10:r+12] = bytes.fromhex('9513')    # AnimationDrawable.IsInitialized -> ImageViewWrapper.IsInitialized
     d[r+18:r+20] = bytes.fromhex('3210')    # if-ne -> if-eq (skip Start when already initialized)
+    # Splash replayed: the animation was created with OneShot=False, so it looped. Pass v6 (holds true) to setOneShot instead of v3 (false).
+    # v6 was also used for the two MediaPlayer strings in that spot; those move to v7 (free at that point).
+    c = 1463574
+    assert d[c:c+2] == bytes.fromhex('1a06') and d[c+4:c+6] == bytes.fromhex('6e30') and d[c+8:c+10] == bytes.fromhex('1006'), 'dex layout differs'
+    assert d[c+26:c+28] == bytes.fromhex('1a06') and d[c+30:c+32] == bytes.fromhex('6e30') and d[c+34:c+36] == bytes.fromhex('1006'), 'dex layout differs'
+    assert d[c+60:c+62] == bytes.fromhex('6e20') and d[c+64:c+66] == bytes.fromhex('3000'), 'dex layout differs'
+    d[c+1] = 0x07; d[c+9] = 0x07; d[c+27] = 0x07; d[c+35] = 0x07   # const-string v6/v7 and the two invoke args
+    d[c+64:c+66] = bytes.fromhex('6000')                           # setOneShot(v0, v3) -> (v0, v6)
     d[12:32] = hashlib.sha1(bytes(d[32:])).digest()
     d[8:12] = (zlib.adler32(bytes(d[12:])) & 0xffffffff).to_bytes(4, 'little')
     return bytes(d)
