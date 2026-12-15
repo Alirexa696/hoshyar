@@ -283,4 +283,6 @@ for k in range(78):
     fr = fr.resize((W, H), Image.LANCZOS)
     mix = float(np.clip((k - 30) / 12.0, 0, 1)); fr = Image.blend(fr, fin, mix) if mix > 0 else fr
     fr.save(f'{OUT}/load1 ({k + 1}).png')
+# clear replacement for the splash halo overlay (see patch_bal in pack.py)
+save(Image.new('RGBA', (9, 16), (0, 0, 0, 0)), 'yu0.png')
 print('theme2 done')

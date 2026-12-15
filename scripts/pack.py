@@ -69,6 +69,9 @@ def patch_bal(n,d):
     elif n=='assets/loginlayout.bal':
         sub('راه های ارتباطی'.encode(),b' '*len('راه های ارتباطی'.encode()))
         sub(b'call.png',b'blnk.png',2)
+    elif n=='assets/wwwe.bal':
+        # splash only: the blurred halo (yu6.png) laid over the animation is swapped for a clear image
+        sub(b'yu6.png',b'yu0.png')
     return d
 zin=zipfile.ZipFile(SRC); zout=zipfile.ZipFile(OUT,'w')
 stats={'assets':0,'icon':0,'manifest':0,'skipped_sig':0,'kept':0}
@@ -77,7 +80,7 @@ for zi in zin.infolist():
     if n.startswith('META-INF/'): stats['skipped_sig']+=1; continue
     data=zin.read(n); comp=zi.compress_type
     if n=='classes6.dex': data=patch_splash_dex(data); stats['dex']=1
-    if n in ('assets/abo.bal','assets/loginlayout.bal'): data=patch_bal(n,data); stats['bal']=stats.get('bal',0)+1
+    if n in ('assets/abo.bal','assets/loginlayout.bal','assets/wwwe.bal'): data=patch_bal(n,data); stats['bal']=stats.get('bal',0)+1
     if n=='AndroidManifest.xml': data=patch_label(data); stats['manifest']+=1
     elif n=='res/drawable/icon.png': data=open(B+'/build/res_drawable/icon.png','rb').read(); stats['icon']+=1
     elif n.startswith('assets/') and os.path.exists(B+'/build/'+n): data=open(B+'/build/'+n,'rb').read(); stats['assets']+=1
