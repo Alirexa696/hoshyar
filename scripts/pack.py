@@ -52,6 +52,9 @@ def patch_splash_dex(d):
     for o, before, after in ((1463740, '1501c841', '15010000'), (1463780, '1501f041', '1501c842')):
         assert d[o:o+4] == bytes.fromhex(before), 'dex layout differs'
         d[o:o+4] = bytes.fromhex(after)
+    # Splash frame count 78 -> 44: far fewer bitmaps to decode before the animation starts. const/16 v1, <count>
+    o = d.find(bytes.fromhex('13014e00'), off, off + 2000); assert o == 1463324, 'dex layout differs'
+    d[o+2:o+4] = (44).to_bytes(2, 'little')
     d[12:32] = hashlib.sha1(bytes(d[32:])).digest()
     d[8:12] = (zlib.adler32(bytes(d[12:])) & 0xffffffff).to_bytes(4, 'little')
     return bytes(d)
