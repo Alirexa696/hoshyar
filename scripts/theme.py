@@ -74,17 +74,10 @@ d.text((170,44),'هوشیار',font=ImageFont.truetype(FA,34),fill=GREEN+(255,),
 d.text((170,76),'HOSHYAR',font=ImageFont.truetype(LAT,14),fill=(70,90,78,255),anchor='mm')
 la.save(os.path.join(OUT,'logoax.png'))
 
-# ---- launcher icon 512x512
+# ---- launcher icon 512x512: the emblem itself (original colours), no background, filling the canvas
 S=512; ic=Image.new('RGBA',(S*2,S*2),(0,0,0,0))
-grad=np.zeros((S*2,S*2,4),np.uint8)
-yy,xx=np.mgrid[0:S*2,0:S*2]; t=(xx+yy)/(2*S*2-2)
-c0=np.array([22,128,66]); c1=np.array([8,62,31])
-for k in range(3): grad[...,k]=(c0[k]*(1-t)+c1[k]*t).astype(np.uint8)
-grad[...,3]=255
-g=Image.fromarray(grad,'RGBA'); m=Image.new('L',(S*2,S*2),0); ImageDraw.Draw(m).rounded_rectangle((0,0,S*2-1,S*2-1),radius=210,fill=255)
-ic.paste(g,(0,0),m)
-lw2=LOGO_W.copy(); H=int(S*2*0.64); lw2=lw2.resize((int(lw2.width*H/lw2.height),H),Image.LANCZOS)
-ic.alpha_composite(lw2,((S*2-lw2.width)//2,int(S*2*0.14)))
+em=Image.open(B+'/../branding/icon_emblem.png').convert('RGBA'); H=int(S*2*0.97); em=em.resize((int(em.width*H/em.height),H),Image.LANCZOS)
+ic.alpha_composite(em,((S*2-em.width)//2,(S*2-H)//2))
 ic=ic.resize((S,S),Image.LANCZOS); ic.save(RES+'/icon.png')
 
 # ---- settings/inner background: light mint gradient + faint circuit pattern (502x1001)

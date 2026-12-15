@@ -55,6 +55,13 @@ def patch_splash_dex(d):
     # Splash frame count 78 -> 44: far fewer bitmaps to decode before the animation starts. const/16 v1, <count>
     o = d.find(bytes.fromhex('13014e00'), off, off + 2000); assert o == 1463324, 'dex layout differs'
     d[o+2:o+4] = (44).to_bytes(2, 'little')
+    # Splash played twice: Activity_Resume runs again after the one-shot animation has finished and Start restarts it.
+    # Now Start is only called while the splash overlay layout (ImageView1wew) is not loaded yet, i.e. the first time.
+    r = 1463896
+    assert d[r+4:r+8] == bytes.fromhex('54007561') and d[r+8:r+12] == bytes.fromhex('6e10205a') and d[r+18:r+22] == bytes.fromhex('33102000'), 'dex layout differs'
+    d[r+6:r+8] = bytes.fromhex('9461')      # iget-object ... _animatedandroid -> _imageview1wew
+    d[r+10:r+12] = bytes.fromhex('9513')    # AnimationDrawable.IsInitialized -> ImageViewWrapper.IsInitialized
+    d[r+18:r+20] = bytes.fromhex('3210')    # if-ne -> if-eq (skip Start when already initialized)
     d[12:32] = hashlib.sha1(bytes(d[32:])).digest()
     d[8:12] = (zlib.adler32(bytes(d[12:])) & 0xffffffff).to_bytes(4, 'little')
     return bytes(d)
