@@ -289,4 +289,35 @@ for k in range(43):
     fr.save(f'{OUT}/load1 ({k + 2}).png')
 # clear replacement for the splash halo overlay (see patch_bal in pack.py)
 save(Image.new('RGBA', (9, 16), (0, 0, 0, 0)), 'yu0.png')
+# ---------------------------------------------------------------- settings list icons (ssg*.png): one style, colour per category
+def _tile(c0, c1, S=160):
+    t = np.linspace(0, 1, S); g = (t[None, :] + t[:, None]) / 2
+    arr = np.zeros((S, S, 4), np.uint8)
+    for k in range(3): arr[..., k] = (c0[k] * (1 - g) + c1[k] * g).astype(np.uint8)
+    arr[..., 3] = 255
+    m = Image.new('L', (S * 4, S * 4), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, S * 4 - 1, S * 4 - 1), radius=44 * 4, fill=255)
+    out = Image.fromarray(arr, 'RGBA'); out.putalpha(m.resize((S, S), Image.LANCZOS)); return out
+
+def _draw(fn):
+    im = Image.new('RGBA', (640, 640), (0, 0, 0, 0)); fn(ImageDraw.Draw(im)); return im.resize((160, 160), Image.LANCZOS)
+
+def _thermo(d):
+    d.rounded_rectangle((270, 90, 370, 400), radius=50, outline='white', width=26); d.ellipse((215, 355, 425, 565), outline='white', width=26)
+    d.ellipse((270, 410, 370, 510), fill='white'); d.rectangle((305, 190, 335, 430), fill='white')
+def _info(d):
+    d.ellipse((90, 90, 550, 550), outline='white', width=30); d.rounded_rectangle((300, 270, 340, 440), radius=18, fill='white'); d.ellipse((297, 175, 343, 221), fill='white')
+def _userplus(d):
+    d.ellipse((190, 110, 380, 300), outline='white', width=30); d.arc((100, 330, 470, 700), 180, 360, fill='white', width=30)
+    d.line((470, 200, 470, 340), fill='white', width=30); d.line((400, 270, 540, 270), fill='white', width=30)
+
+PAL = {'teal': ((20, 184, 166), (14, 143, 130)), 'indigo': ((108, 123, 255), (75, 84, 214)), 'amber': ((255, 176, 32), (224, 122, 0)),
+       'violet': ((160, 107, 255), (123, 63, 224)), 'red': ((235, 80, 90), (185, 30, 45)), 'green': ((24, 160, 104), (10, 107, 67)),
+       'slate': ((100, 120, 134), (62, 80, 92))}
+SSG = {1: ('green', _userplus), 3: ('teal', 'clock'), 4: ('teal', 'radio-tower'), 5: ('slate', 'clipboard-list'), 6: ('teal', 'eye'),
+       7: ('teal', _thermo), 8: ('teal', 'monitor'), 9: ('amber', 'lock'), 10: ('indigo', 'pencil'), 11: ('indigo', 'pencil'), 12: ('indigo', 'pencil'),
+       13: ('violet', 'volume-2'), 14: ('violet', 'smartphone'), 15: ('red', 'trash-2'), 16: ('violet', _info)}
+for n, (pal, gl) in SSG.items():
+    t = _tile(*PAL[pal]); gi = _draw(gl) if callable(gl) else glyph(gl, 92, WHITE)
+    put(t, gi, 80, 80); save(t, f'ssg{n}.png')
+
 print('theme2 done')
